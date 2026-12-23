@@ -1,0 +1,257 @@
+{
+  "info": {
+    "name": "H-1B Checker",
+    "description": "Ezy Lens H-1B check. Data comes from Ellis (https://www.ellis.com/visa-sponsors?sort=h1b).\n\nGive this collection to the frontend developer for the Ezy Lens H-1B panel.\n\nProduction base URL is the collection variable `baseUrl` (http://74.208.184.175:517). For local, change it to http://127.0.0.1:9001.\n\nNo auth. No request body. GET only.\n\nEzy Lens calls GET /api/h1b/search?company=GE%20Vernova\nSame answer, one company: GET /api/h1b/lookup?company=GE%20Vernova\n\nShow data.h1b_likely and data.message. Do not show the old USCIS line.\n\nh1b_likely true means Ellis has a past H-1B filing for this company. false means it does not.\nh1b_sponsor is yes when h1b_likely is true, and no when it is false.\n\nMatched employers are also saved in MySQL table job_discovery_ellis_sponsors.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://74.208.184.175:517"
+    }
+  ],
+  "item": [
+    {
+      "name": "Dropdown",
+      "item": [
+        {
+          "name": "GET filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/filters",
+            "description": "Fills the Fiscal Year dropdown.\n\nUse data.fiscal_years[].value in the search request.\nShow data.fiscal_years[].label in the dropdown.\n\nFirst option is All (FY2009–FY2023). Then FY2023 down to FY2009."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('fiscal years', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.fiscal_years[0]).to.eql({ value: 'All', label: 'FY2009–FY2023' });",
+                  "    pm.expect(data.fiscal_years[1]).to.eql({ value: '2023', label: 'FY2023' });",
+                  "    pm.expect(data.fiscal_years[data.fiscal_years.length - 1]).to.eql({ value: '2009', label: 'FY2009' });",
+                  "    pm.expect(data.fiscal_years).to.have.lengthOf(16);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Search H-1B Database",
+      "item": [
+        {
+          "name": "Search Google all years",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=Google&fiscal_year=All&limit=25&offset=0",
+            "description": "Ezy Lens H-1B panel. Pass the company name from the job.\n\nShow:\n- data.h1b_likely as H-1B likely true or H-1B likely false\n- data.message under that line\n- data.employer and data.h1b_filings when h1b_likely is true\n\nHide the old label \"USCIS approvals, FY2009\u2013FY2023\" and \"No H-1B match\".\n\nfiscal_year can be omitted. All is the default."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('search shape', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.company).to.eql('Google');",
+                  "    pm.expect(data.fiscal_year).to.eql('All');",
+                  "    pm.expect(data.fiscal_year_label).to.eql('Ellis visa sponsors');",
+                  "    pm.expect(data.fiscal_year_applied).to.eql(false);",
+                  "    pm.expect(data).to.have.property('fiscal_year_note');",
+                  "    pm.expect(data).to.have.property('database_ready');",
+                  "    pm.expect(data).to.have.property('message');",
+                  "    pm.expect(data).to.have.property('h1b_likely');",
+                  "    pm.expect(data.h1b_sponsor).to.eql(data.h1b_likely ? 'yes' : 'no');",
+                  "    pm.expect(data).to.have.property('results');",
+                  "    pm.expect(data.limit).to.eql(25);",
+                  "    pm.expect(data.offset).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Microsoft all years",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=Microsoft&fiscal_year=All&limit=25&offset=0",
+            "description": "Same Search button with Fiscal Year on the first option."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Amazon FY2023",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=Amazon&fiscal_year=2023&limit=25&offset=0",
+            "description": "Fiscal Year: FY2023.\n\nfiscal_year_applied is true. A row is kept when first_fiscal_year <= 2023 <= last_fiscal_year.\nShow fiscal_year_note. This is the span, not approvals for 2023 alone."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('FY2023 is applied', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.company).to.eql('Amazon');",
+                  "    pm.expect(data.fiscal_year).to.eql('2023');",
+                  "    pm.expect(data.fiscal_year_label).to.eql('FY2023');",
+                  "    pm.expect(data.fiscal_year_applied).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Google FY2009",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=Google&fiscal_year=FY2009&limit=25&offset=0",
+            "description": "FY2009 is accepted with or without the FY prefix. The response fiscal_year is 2009."
+          },
+          "response": []
+        },
+        {
+          "name": "Search with no match",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=NotARealCompanyXYZ&fiscal_year=All&limit=25&offset=0",
+            "description": "No Ellis match. h1b_likely is false, h1b_sponsor is no, total is 0.\nShow data.message: H-1B likely false."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Unknown fiscal year returns 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=Google&fiscal_year=1990",
+            "description": "Show response.detail. 1990 is outside FY2009–FY2023."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Company too short returns 422",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/search?company=G&fiscal_year=All",
+            "description": "Employer keyword must be at least 2 characters. Show response.detail."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Single company check",
+      "item": [
+        {
+          "name": "GET lookup Microsoft",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/lookup?company=Microsoft",
+            "description": "Same H-1B likely answer for one company. Ezy Lens can call this instead of /api/h1b/search.\n\nh1b_likely is true or false. message is the sentence to show. employer and h1b_filings are set when true."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Database status",
+      "item": [
+        {
+          "name": "GET status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/h1b/status",
+            "description": "source is the Ellis visa-sponsors page. employers is the older USCIS table count and is not the Ezy Lens answer."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('status shape', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.fiscal_years).to.eql('2009-2023');",
+                  "    pm.expect(data).to.have.property('employers');",
+                  "    pm.expect(data).to.have.property('source');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

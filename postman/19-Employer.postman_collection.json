@@ -1,0 +1,1124 @@
+{
+  "info": {
+    "_postman_id": "7d1783a4-fe87-4416-8a51-2f4500e81a64",
+    "name": "EzyJob - Employer",
+    "description": "Employer portal APIs. Use an employer Bearer token (login with {{employerEmail}} / {{employerPassword}} or POST /api/v1/auth/register/employer/).\n\nCreate job saves {{employerJobId}}. Publish submits the listing for admin approval (status=pending_approval).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Register employer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/register/employer/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "register",
+            "employer",
+            ""
+          ]
+        },
+        "description": "Creates an employer account and returns JWT tokens.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{employerEmail}}\",\n  \"password\": \"{{employerPassword}}\",\n  \"firstName\": \"Morgan\",\n  \"lastName\": \"Recruiter\",\n  \"companyName\": \"Acme Hiring Co\",\n  \"website\": \"https://acme-hiring.example\",\n  \"companySize\": \"11-50\",\n  \"industry\": \"Software\",\n  \"headquarters\": \"San Francisco, CA\",\n  \"companyLinkedin\": \"https://linkedin.com/company/acme-hiring\",\n  \"roleTitle\": \"Head of Talent\",\n  \"phone\": \"+1 415 555 0100\",\n  \"workAuth\": [\n    \"US Citizen\",\n    \"H-1B Transfer\"\n  ],\n  \"jobTitle\": \"Senior Backend Engineer\",\n  \"jobType\": \"Full-Time\",\n  \"jobLocationType\": \"Remote\",\n  \"salaryRange\": \"$140,000 - $175,000\",\n  \"jobDescription\": \"Build and scale the hiring platform APIs.\",\n  \"acceptedTerms\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "const data = json.data || json;",
+              "const access = data.accessToken || data.access;",
+              "const refresh = data.refreshToken || data.refresh;",
+              "if (access) { pm.environment.set('accessToken', access); }",
+              "if (refresh) { pm.environment.set('refreshToken', refresh); }",
+              "if (data.user && data.user.publicId) { pm.environment.set('userId', data.user.publicId); }",
+              "if (data.publicId) { pm.environment.set('userId', data.publicId); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login as employer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login",
+            ""
+          ]
+        },
+        "description": "Authenticate as employer. Saves accessToken/refreshToken.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{employerEmail}}\",\n  \"password\": \"{{employerPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "const data = json.data || json;",
+              "const access = data.accessToken || data.access;",
+              "const refresh = data.refreshToken || data.refresh;",
+              "if (access) { pm.environment.set('accessToken', access); }",
+              "if (refresh) { pm.environment.set('refreshToken', refresh); }",
+              "if (data.user && data.user.publicId) { pm.environment.set('userId', data.user.publicId); }",
+              "if (data.publicId) { pm.environment.set('userId', data.publicId); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get employer profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employers/profile/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employers",
+            "profile",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Update employer profile",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employers/profile/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employers",
+            "profile",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"+1 415 555 0199\",\n  \"title\": \"VP Talent\",\n  \"firstName\": \"Morgan\",\n  \"lastName\": \"Recruiter\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get company profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employers/company/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employers",
+            "company",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Update company profile",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employers/company/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employers",
+            "company",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Acme Hiring Co\",\n  \"website\": \"https://acme-hiring.example\",\n  \"industry\": \"Software\",\n  \"companySize\": \"51-200\",\n  \"location\": \"San Francisco, CA\",\n  \"description\": \"We help teams hire faster.\",\n  \"contactEmail\": \"{{employerEmail}}\",\n  \"contactPhone\": \"+1 415 555 0199\",\n  \"linkedinUrl\": \"https://linkedin.com/company/acme-hiring\",\n  \"acceptedWorkAuthorizations\": [\n    \"US Citizen\",\n    \"H-1B Transfer\"\n  ],\n  \"acceptedTerms\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Upload company logo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employers/company/logo/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employers",
+            "company",
+            "logo",
+            ""
+          ]
+        },
+        "description": "multipart/form-data with file field.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "Choose a PNG/JPG logo"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Employer dashboard",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employers/dashboard/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employers",
+            "dashboard",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "List employer jobs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/?page=1&pageSize=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            ""
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": false
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": false
+            }
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Create employer job (draft)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            ""
+          ]
+        },
+        "description": "Creates a draft job. Saves {{employerJobId}}.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Staff Platform Engineer\",\n  \"description\": \"Own reliability and developer experience for hiring workflows.\",\n  \"location\": \"Remote / US\",\n  \"workMode\": \"remote\",\n  \"employmentType\": \"Full-Time\",\n  \"experienceLevel\": \"Senior\",\n  \"salaryMin\": 160000,\n  \"salaryMax\": 210000,\n  \"currency\": \"USD\",\n  \"h1bAvailable\": true,\n  \"eVerify\": true,\n  \"requiresClearance\": false,\n  \"department\": \"Engineering\",\n  \"skills\": [\n    \"Python\",\n    \"Django\",\n    \"PostgreSQL\",\n    \"AWS\"\n  ],\n  \"status\": \"draft\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('_saveIdTo', 'employerJobId');",
+              "const json = pm.response.json();",
+              "const data = json.data || {};",
+              "const record = Array.isArray(data) ? data[0] : data;",
+              "if (record && record.publicId) {",
+              "  const key = pm.variables.get('_saveIdTo');",
+              "  if (key) { pm.environment.set(key, record.publicId); }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get employer job",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Update employer job",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Staff Platform Engineer\",\n  \"description\": \"Updated description with stronger ownership language.\",\n  \"salaryMax\": 220000,\n  \"skills\": [\n    \"Python\",\n    \"Django\",\n    \"PostgreSQL\",\n    \"AWS\",\n    \"Kubernetes\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Publish employer job (submit for approval)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/publish/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            "publish",
+            ""
+          ]
+        },
+        "description": "Sets status to pending_approval until an admin approves it."
+      },
+      "response": []
+    },
+    {
+      "name": "Close employer job",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/close/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            "close",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Reopen employer job",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/reopen/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            "reopen",
+            ""
+          ]
+        },
+        "description": "Reopens and re-submits for admin approval."
+      },
+      "response": []
+    },
+    {
+      "name": "Duplicate employer job",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/duplicate/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            "duplicate",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('_saveIdTo', 'employerJobId');",
+              "const json = pm.response.json();",
+              "const data = json.data || {};",
+              "const record = Array.isArray(data) ? data[0] : data;",
+              "if (record && record.publicId) {",
+              "  const key = pm.variables.get('_saveIdTo');",
+              "  if (key) { pm.environment.set(key, record.publicId); }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Job candidate matches",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/matches/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            "matches",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "List applicants (all jobs)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/applicants/?page=1&pageSize=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "applicants",
+            ""
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": false
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": false
+            }
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "List applicants for job",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/jobs/{{employerJobId}}/applicants/?page=1&pageSize=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "jobs",
+            "{{employerJobId}}",
+            "applicants",
+            ""
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": false
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": false
+            }
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Get applicant",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/applicants/{{employerApplicantId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "applicants",
+            "{{employerApplicantId}}",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Update applicant status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/applicants/{{employerApplicantId}}/status/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "applicants",
+            "{{employerApplicantId}}",
+            "status",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"screening\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Shortlist applicant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/applicants/{{employerApplicantId}}/shortlist/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "applicants",
+            "{{employerApplicantId}}",
+            "shortlist",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shortlisted\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get applicant resume",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/applicants/{{employerApplicantId}}/resume/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "applicants",
+            "{{employerApplicantId}}",
+            "resume",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Talent search",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/employer/talent/?q=python&workAuth=H-1B&experience=3&workMode=remote&page=1&pageSize=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "employer",
+            "talent",
+            ""
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "python",
+              "disabled": false
+            },
+            {
+              "key": "workAuth",
+              "value": "H-1B",
+              "disabled": false
+            },
+            {
+              "key": "experience",
+              "value": "3",
+              "disabled": false
+            },
+            {
+              "key": "workMode",
+              "value": "remote",
+              "disabled": false
+            },
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": false
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": false
+            }
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({key: 'Accept', value: 'application/json'});",
+          "if (!pm.request.headers.has('X-Request-ID')) {",
+          "  pm.request.headers.upsert({key: 'X-Request-ID', value: pm.variables.replaceIn('{{$guid}}')});",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{baseUrl}}"
+    }
+  ]
+}

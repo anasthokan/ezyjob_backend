@@ -1,0 +1,113 @@
+{
+  "info": {
+    "name": "Job Recommend",
+    "description": "Recommended jobs for the dashboard.\n\nGET /api/recommend/{candidateId} with no job_title and no description. The API reads that user's saved Target job titles and Executive Summary and ranks listings from those. The frontend does not send the title or summary.\n\nBase URL: https://agents.atozeesolutions.com\nNo auth.\n\n1. From saved profile — the dashboard call. matched_on is set when the user has a target title or executive summary.\n2. Optional override — the same URL plus job_title and description, only for a manual test.\n\nlimit is the page size (max 100). total is every related listing. Read the rest with page=2, page=3, and so on while pagination.has_next is true.\n\nPut the real candidate id in candidateId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://agents.atozeesolutions.com"
+    },
+    {
+      "key": "candidateId",
+      "value": "11"
+    },
+    {
+      "key": "jobTitle",
+      "value": "Frontend Developer"
+    },
+    {
+      "key": "description",
+      "value": "React, TypeScript, CSS"
+    },
+    {
+      "key": "days",
+      "value": "30"
+    }
+  ],
+  "item": [
+    {
+      "name": "Recommend",
+      "item": [
+        {
+          "name": "From saved target titles and executive summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recommend/{{candidateId}}?state=All&platform=All&days={{days}}&limit=10&page=1",
+            "description": "Dashboard URL. Do not send job_title or description.\n\nThe API uses the Target job titles and Executive Summary saved on this user. When those exist, matched_on is set and each job has match.score. When both are empty, jobs are the unranked listings and skills is []."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('saved profile ranks jobs when a title or summary exists', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.candidate_id).to.eql(pm.collectionVariables.get('candidateId'));",
+                  "    pm.expect(data.jobs).to.be.an('array');",
+                  "    pm.expect(data.pagination.page).to.eql(1);",
+                  "    pm.expect(data.jobs.length).to.be.at.most(10);",
+                  "    if (data.matched_on) {",
+                  "        data.jobs.forEach(function (job) {",
+                  "            pm.expect(job.match.score).to.be.within(1, 100);",
+                  "        });",
+                  "    } else {",
+                  "        pm.expect(data.skills).to.eql([]);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rank by job title and description",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/recommend/{{candidateId}}?job_title={{jobTitle}}&description={{description}}&state=All&platform=All&days={{days}}&limit=10&page=1",
+            "description": "Same URL, plus job_title and description.\n\nChange collection variables jobTitle and description, then Send.\n\nmatched_on is job_title_and_description. job_title echoes the title that was sent. total is every related listing, not capped at 100."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('ranked by the title and description that were sent', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.matched_on).to.eql('job_title_and_description');",
+                  "    pm.expect(data.job_title).to.eql(pm.collectionVariables.get('jobTitle'));",
+                  "    pm.expect(data.jobs).to.be.an('array');",
+                  "    pm.expect(data.total).to.be.at.least(1);",
+                  "});",
+                  "pm.test('scores are 1-100 and sorted high to low', function () {",
+                  "    let previous = 101;",
+                  "    data.jobs.forEach(function (job) {",
+                  "        pm.expect(job.match.score).to.be.a('number');",
+                  "        pm.expect(job.match.score).to.be.within(1, 100);",
+                  "        pm.expect(job.match.title_match).to.be.a('boolean');",
+                  "        pm.expect(job.match.score).to.be.at.most(previous);",
+                  "        previous = job.match.score;",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

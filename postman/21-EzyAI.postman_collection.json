@@ -1,0 +1,915 @@
+{
+  "info": {
+    "_postman_id": "e381b219-92fc-4fb5-b035-c17d4a70b837",
+    "name": "EzyJob - EzyAI",
+    "description": "Authenticated candidate APIs for EzyAI interview sessions.\n\nImport this file and `EzyJob.postman_environment.json`.\nRun Login as candidate first so `{{accessToken}}` is saved.\nAll routes require a candidate Bearer token. Login sessions stay on `/api/v1/auth/sessions/` and are unrelated.\n\nCreate session saves `data.id` into `{{ezyaiSessionId}}`.\nSession `createdAt` / `updatedAt` are milliseconds since the Unix epoch.\n`{id}` accepts the server UUID or the original local `clientId`.\n\nOptional list filters: category=interview|regular|mock, status=active|past, q, page, pageSize.\nResume uploads use multipart field `resumeFile` (.pdf, .doc, .docx, .txt, max 10 MB).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login as candidate",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login",
+            ""
+          ]
+        },
+        "description": "Authenticate as a candidate. Saves accessToken and refreshToken.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "const data = json.data || json;",
+              "const access = data.accessToken || data.access;",
+              "const refresh = data.refreshToken || data.refresh;",
+              "if (access) { pm.environment.set('accessToken', access); }",
+              "if (refresh) { pm.environment.set('refreshToken', refresh); }",
+              "if (data.user && data.user.publicId) { pm.environment.set('userId', data.user.publicId); }",
+              "if (data.publicId) { pm.environment.set('userId', data.publicId); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List EzyAI sessions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/?page=1&pageSize=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            ""
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1",
+              "disabled": false
+            },
+            {
+              "key": "pageSize",
+              "value": "20",
+              "disabled": false
+            }
+          ]
+        },
+        "description": "Returns the current user's sessions newest first, plus `activeSessionId` and category counts.\n\nExample response data:\n```\n{\n  \"sessions\": [{\"id\": \"...\", \"company\": \"Acme\", \"createdAt\": 1734770000000}],\n  \"activeSessionId\": \"...\",\n  \"counts\": {\"all\": 1, \"interview\": 1, \"regular\": 0, \"mock\": 0}\n}\n```"
+      },
+      "response": []
+    },
+    {
+      "name": "Create EzyAI session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            ""
+          ]
+        },
+        "description": "Creates a session, makes it active, and copies model/autoAnswer/guidance/style/tone/length into default preferences. Company is required unless jobLink is provided. Optional `clientId` preserves a browser-generated id.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": \"sess_1734770000000\",\n  \"category\": \"interview\",\n  \"jobLink\": \"https://job-boards.greenhouse.io/acme/jobs/staff-engineer\",\n  \"company\": \"Acme\",\n  \"role\": \"Staff Engineer\",\n  \"jobDesc\": \"Build interview tooling.\",\n  \"resumeName\": \"No resume attached\",\n  \"resumeSummary\": \"\",\n  \"model\": \"gpt-4o\",\n  \"autoAnswer\": true,\n  \"guidance\": \"\",\n  \"style\": \"bullets\",\n  \"tone\": \"confident\",\n  \"length\": \"medium\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('_saveIdTo', 'ezyaiSessionId');",
+              "pm.variables.set('_saveIdField', 'id');",
+              "const json = pm.response.json();",
+              "const data = json.data || {};",
+              "const key = pm.variables.get('_saveIdTo');",
+              "const field = pm.variables.get('_saveIdField') || 'publicId';",
+              "let value = null;",
+              "if (key && data) {",
+              "  if (data[field]) { value = data[field]; }",
+              "  else if (data.employer && data.employer[field]) { value = data.employer[field]; }",
+              "  else if (Array.isArray(data) && data[0] && data[0][field]) { value = data[0][field]; }",
+              "  else if (data.id) { value = data.id; }",
+              "  else if (data.code) { value = data.code; }",
+              "  if (value) { pm.environment.set(key, value); }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create EzyAI session with resume",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            ""
+          ]
+        },
+        "description": "Creates a session with an uploaded resume. Attach a .pdf, .doc, .docx, or .txt file to `resumeFile` before sending. Max 10 MB.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "category",
+              "type": "text",
+              "value": "interview"
+            },
+            {
+              "key": "company",
+              "type": "text",
+              "value": "Acme"
+            },
+            {
+              "key": "role",
+              "type": "text",
+              "value": "Staff Engineer"
+            },
+            {
+              "key": "jobLink",
+              "type": "text",
+              "value": "https://job-boards.greenhouse.io/acme/jobs/staff-engineer"
+            },
+            {
+              "key": "jobDesc",
+              "type": "text",
+              "value": "Build interview tooling."
+            },
+            {
+              "key": "model",
+              "type": "text",
+              "value": "gpt-4o"
+            },
+            {
+              "key": "autoAnswer",
+              "type": "text",
+              "value": "true"
+            },
+            {
+              "key": "style",
+              "type": "text",
+              "value": "bullets"
+            },
+            {
+              "key": "tone",
+              "type": "text",
+              "value": "confident"
+            },
+            {
+              "key": "length",
+              "type": "text",
+              "value": "medium"
+            },
+            {
+              "key": "resumeFile",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('_saveIdTo', 'ezyaiSessionId');",
+              "pm.variables.set('_saveIdField', 'id');",
+              "const json = pm.response.json();",
+              "const data = json.data || {};",
+              "const key = pm.variables.get('_saveIdTo');",
+              "const field = pm.variables.get('_saveIdField') || 'publicId';",
+              "let value = null;",
+              "if (key && data) {",
+              "  if (data[field]) { value = data[field]; }",
+              "  else if (data.employer && data.employer[field]) { value = data.employer[field]; }",
+              "  else if (Array.isArray(data) && data[0] && data[0][field]) { value = data[0][field]; }",
+              "  else if (data.id) { value = data.id; }",
+              "  else if (data.code) { value = data.code; }",
+              "  if (value) { pm.environment.set(key, value); }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get EzyAI session",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            ""
+          ]
+        },
+        "description": "Returns one owned session, including transcript, lastQuestion, and lastAnswer."
+      },
+      "response": []
+    },
+    {
+      "name": "Update EzyAI session",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            ""
+          ]
+        },
+        "description": "Updates editable fields. Transcript, lastQuestion, and lastAnswer are preserved unless the request explicitly changes them. Preference fields also update default preferences.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"Principal Engineer\",\n  \"guidance\": \"Use STAR examples.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Replace EzyAI session resume",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            ""
+          ]
+        },
+        "description": "Replaces the uploaded resume. Attach a file to `resumeFile` before sending.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "resumeFile",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Activate EzyAI session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/activate/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            "activate",
+            ""
+          ]
+        },
+        "description": "Sets this session as the current user's active session."
+      },
+      "response": []
+    },
+    {
+      "name": "Get EzyAI sync state",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/state/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "state",
+            ""
+          ]
+        },
+        "description": "Combined state for website and desktop sync. Includes each session transcript, lastQuestion, lastAnswer, activeSessionId, and prefs."
+      },
+      "response": []
+    },
+    {
+      "name": "Get EzyAI preferences",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/preferences/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "preferences",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Replace EzyAI preferences",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/preferences/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "preferences",
+            ""
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"model\": \"gpt-4o\",\n  \"autoAnswer\": true,\n  \"guidance\": \"\",\n  \"style\": \"bullets\",\n  \"tone\": \"confident\",\n  \"length\": \"medium\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Append EzyAI transcript",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/transcript/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            "transcript",
+            ""
+          ]
+        },
+        "description": "Appends transcript lines and keeps only the latest 500.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lines\": [\n    {\n      \"t\": 1734770000000,\n      \"text\": \"Tell me about yourself\",\n      \"source\": \"mic\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Clear EzyAI transcript",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/transcript/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            "transcript",
+            ""
+          ]
+        },
+        "description": ""
+      },
+      "response": []
+    },
+    {
+      "name": "Update EzyAI live session",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/live/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            "live",
+            ""
+          ]
+        },
+        "description": "Desktop live-session update. Does not overwrite other session details.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lastQuestion\": \"Tell me about yourself\",\n  \"lastAnswer\": \"I build reliable systems.\",\n  \"model\": \"gpt-4o\",\n  \"autoAnswer\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Import local EzyAI sessions",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/import/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "import",
+            ""
+          ]
+        },
+        "description": "Idempotent import of the browser localStorage shape. The original local `id` is stored as `clientId`. Returns combined state plus `idMap` from clientId to server id.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessions\": [\n    {\n      \"id\": \"sess_1734770000000\",\n      \"createdAt\": 1734770000000,\n      \"category\": \"interview\",\n      \"jobLink\": \"\",\n      \"company\": \"Job-boards\",\n      \"role\": \"5072375101\",\n      \"jobDesc\": \"\",\n      \"resumeName\": \"No resume attached\",\n      \"resumeSummary\": \"\",\n      \"model\": \"gpt-4o\",\n      \"autoAnswer\": true,\n      \"guidance\": \"\",\n      \"style\": \"bullets\",\n      \"tone\": \"confident\",\n      \"length\": \"medium\",\n      \"lastQuestion\": \"\",\n      \"lastAnswer\": \"\",\n      \"transcript\": []\n    }\n  ],\n  \"activeSessionId\": \"sess_1734770000000\",\n  \"prefs\": {}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Parse EzyAI job link",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/job-link/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "job-link",
+            ""
+          ]
+        },
+        "description": "Derives company, role, and description from an http(s) URL using the same rules as the website Fetch button.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"https://www.job-boards.greenhouse.io/acme/jobs/staff-engineer\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Download EzyAI resume",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/resume/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            "resume",
+            ""
+          ]
+        },
+        "description": "Downloads the uploaded resume file for an owned session."
+      },
+      "response": []
+    },
+    {
+      "name": "Delete EzyAI session",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Request-ID",
+            "value": "{{$guid}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/ezyai/sessions/{{ezyaiSessionId}}/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "ezyai",
+            "sessions",
+            "{{ezyaiSessionId}}",
+            ""
+          ]
+        },
+        "description": "Deletes the session, transcript, and uploaded resume. If it was active, the most recently created remaining session becomes active."
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({key: 'Accept', value: 'application/json'});",
+          "if (!pm.request.headers.has('X-Request-ID')) {",
+          "  pm.request.headers.upsert({key: 'X-Request-ID', value: pm.variables.replaceIn('{{$guid}}')});",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{baseUrl}}"
+    }
+  ]
+}

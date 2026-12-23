@@ -1,0 +1,1 @@
+"""EzyJob Django applications."""

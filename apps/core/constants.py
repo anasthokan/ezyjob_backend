@@ -1,0 +1,8 @@
+"""Reusable domain constants."""
+
+REQUEST_ID_HEADER = "X-Request-ID"
+REQUEST_ID_RESPONSE_FIELD = "request_id"
+IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
+MAX_REQUEST_ID_LENGTH = 128
+DEFAULT_PAGE_SIZE = 20
+MAX_PAGE_SIZE = 100

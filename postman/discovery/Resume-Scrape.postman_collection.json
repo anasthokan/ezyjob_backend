@@ -1,0 +1,353 @@
+{
+  "info": {
+    "name": "Resume Scrape",
+    "description": "Resume / CV parse and scrape API.\n\nGive this collection to the frontend developer for the resume upload / scrape screen.\n\nProduction base URL is the collection variable `baseUrl` (http://74.208.184.175:517). For local, change it to http://127.0.0.1:9001.\n\nNo auth. CORS is open.\n\nUpload button: POST /api/resume/parse (or alias POST /api/resume/scrape)\nPaste text: POST /api/resume/parse-text\nContract: GET /api/resume\nHealth: GET /api/health\n\nFile upload: Body → form-data, key=`file`, type=File. Leave Headers → Content-Type unchecked so Postman sets the multipart boundary.\nSupported: pdf, docx, txt. Max 8 MB. Old .doc is not supported.\n\nQuery `include_raw=true` adds `raw_text`. Default omits it so PII is not echoed.\n\nResponse shape: ok, source, profile, skills, experience, education, projects, certifications, languages, raw_text.\n\nDocs: RESUME_API.md and {{baseUrl}}/docs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://74.208.184.175:517"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Contract",
+      "item": [
+        {
+          "name": "GET health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health",
+            "description": "Liveness check. Confirm `resume_parse` is true and `resume_formats` is pdf, docx, txt before showing the upload UI."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('resume parse ready', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.resume_parse).to.eql(true);",
+                  "    pm.expect(data.resume_formats).to.eql(['pdf', 'docx', 'txt']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET resume contract",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resume",
+            "description": "Supported formats, max upload size, and endpoint paths. Use this if the UI needs to show accepted file types."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('contract shape', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.service).to.eql('resume-parse');",
+                  "    pm.expect(data.max_upload_bytes).to.eql(8388608);",
+                  "    pm.expect(data.formats).to.eql(['pdf', 'docx', 'txt']);",
+                  "    pm.expect(data.endpoints.parse_file.path).to.eql('/api/resume/parse');",
+                  "    pm.expect(data.endpoints.parse_text.path).to.eql('/api/resume/parse-text');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Parse / Scrape File",
+      "item": [
+        {
+          "name": "POST parse file",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a PDF, DOCX, or TXT resume. Sample: samples/sample-resume.txt"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/resume/parse",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "resume", "parse"]
+            },
+            "description": "Main upload endpoint for the Resume Upload / Scrape button.\n\nPostman: Body → form-data → key `file` (type File) → choose PDF/DOCX/TXT.\nDo not manually set Content-Type.\n\nUI: send FormData with field name `file`.\n\nSuccess 200: ok, source, profile, skills, experience, education, projects, certifications, languages.\nErrors: 400 empty, 413 >8MB, 415 bad type, 422 no extractable text."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 400) {",
+                  "    pm.test('needs a file selected', function () {",
+                  "        const data = pm.response.json();",
+                  "        pm.expect(data).to.have.property('detail');",
+                  "    });",
+                  "    return;",
+                  "}",
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('parse shape', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data).to.have.property('source');",
+                  "    pm.expect(data).to.have.property('profile');",
+                  "    pm.expect(data).to.have.property('skills');",
+                  "    pm.expect(data).to.have.property('experience');",
+                  "    pm.expect(data).to.have.property('education');",
+                  "    pm.expect(data.raw_text).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST parse file with raw text",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a PDF, DOCX, or TXT resume"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/resume/parse?include_raw=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "resume", "parse"],
+              "query": [
+                {
+                  "key": "include_raw",
+                  "value": "true",
+                  "description": "Include extracted raw_text in the response"
+                }
+              ]
+            },
+            "description": "Same as parse file, but `include_raw=true` returns `raw_text`.\n\nOnly use this when the UI needs the full extracted text (e.g. preview or ATS). Default parse omits it."
+          },
+          "response": []
+        },
+        {
+          "name": "POST scrape file (alias)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select a PDF, DOCX, or TXT resume"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/resume/scrape",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "resume", "scrape"]
+            },
+            "description": "Alias of POST /api/resume/parse. Same form-data `file` field and same response.\n\nPrefer `/api/resume/parse` in new UI code. Keep this for screens already calling `/api/resume/scrape`."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 400) {",
+                  "    pm.test('needs a file selected', function () {",
+                  "        const data = pm.response.json();",
+                  "        pm.expect(data).to.have.property('detail');",
+                  "    });",
+                  "    return;",
+                  "}",
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('scrape alias shape', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data).to.have.property('profile');",
+                  "    pm.expect(data).to.have.property('skills');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Parse Text",
+      "item": [
+        {
+          "name": "POST parse-text sample",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Jane Doe\\nSan Francisco, CA\\njane.doe@example.com\\n+1 (415) 555-0199\\nhttps://linkedin.com/in/janedoe\\nhttps://github.com/janedoe\\n\\nSUMMARY\\nBackend engineer with 6 years of experience building APIs.\\n\\nSKILLS\\nPython, FastAPI, Django, PostgreSQL, AWS, Docker\\n\\nEXPERIENCE\\nSenior Software Engineer | Acme Corp | San Francisco, CA\\nJan 2022 - Present\\n- Built APIs used by 2 million users\\n\\nEDUCATION\\nB.S. in Computer Science\\nStanford University\\n2014 - 2018\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/resume/parse-text",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "resume", "parse-text"]
+            },
+            "description": "Paste-resume flow. Send JSON `{ \"text\": \"...\" }`.\n\n`text` must be at least 40 characters.\n\nUI: textarea → POST JSON. Same response shape as file parse."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('parse-text shape', function () {",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.profile.full_name).to.be.a('string');",
+                  "    pm.expect(data.profile.email).to.include('@');",
+                  "    pm.expect(data.skills).to.be.an('array');",
+                  "    pm.expect(data.experience).to.be.an('array');",
+                  "    pm.expect(data.education).to.be.an('array');",
+                  "    pm.expect(data.raw_text).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST parse-text with raw",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Jane Doe\\nSan Francisco, CA\\njane.doe@example.com\\n+1 (415) 555-0199\\n\\nSKILLS\\nReact, TypeScript, Next.js, CSS, HTML\\n\\nEXPERIENCE\\nFrontend Developer | Acme Corp\\nJan 2022 - Present\\n- Shipped UI used by 2 million users\\n\\nEDUCATION\\nB.S. in Computer Science\\nStanford University\\n2014 - 2018\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/resume/parse-text?include_raw=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "resume", "parse-text"],
+              "query": [
+                {
+                  "key": "include_raw",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Same as parse-text with `include_raw=true` so `raw_text` is returned."
+          },
+          "response": []
+        },
+        {
+          "name": "POST parse-text too short (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"too short\"\n}"
+            },
+            "url": "{{baseUrl}}/api/resume/parse-text",
+            "description": "Expect 400/422 when text is under the minimum length (40 chars)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejects short text', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('detail');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frontend snippets",
+      "item": [
+        {
+          "name": "JS fetch upload example",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resume",
+            "description": "Not a real call — copy this into the frontend:\n\n```js\nconst form = new FormData();\nform.append('file', fileInput.files[0]);\n\nconst res = await fetch(`${BASE_URL}/api/resume/parse`, {\n  method: 'POST',\n  body: form,\n});\nconst data = await res.json();\nif (!res.ok) throw new Error(data.detail || 'Resume parse failed');\n\n// data.profile, data.skills, data.experience, ...\n```\n\nPaste-text:\n\n```js\nconst res = await fetch(`${BASE_URL}/api/resume/parse-text`, {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ text: textarea.value }),\n});\n```"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
